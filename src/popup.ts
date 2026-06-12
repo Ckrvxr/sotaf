@@ -40,11 +40,11 @@ const filterCards = document.querySelectorAll('.filter-card') as NodeListOf<HTML
 
 const videoSection = $('videoSection') as HTMLDivElement;
 const videoToggle = $('videoToggle') as HTMLSpanElement;
+const videoHeader = $('videoHeader') as HTMLDivElement;
 const videoItems = $('videoItems') as HTMLDivElement;
 
 const footerDot = $('footerDot') as HTMLSpanElement;
 const footerText = $('footerText') as HTMLSpanElement;
-const refreshBtn = $('refreshBtn') as HTMLButtonElement;
 
 // ---- State ----
 let currentFilter: FilterType = 'none';
@@ -152,4 +152,33 @@ async function loadState(): Promise<void> {
     const status = (await sendMessage({ type: 'GET_STATUS' })) as Status;
     loadingEl.style.display = 'none';
     mainUI.style.display = 'block';
-    footerEl.style
+    footerEl.style.display = 'flex';
+    updateUI(status);
+  } catch (err) {
+    showError('Failed to connect to page');
+  }
+}
+
+// ---- Event listeners ----
+toggle.addEventListener('change', async () => {
+  const status = await sendMessage({ type: 'UPDATE_SETTINGS', enabled: toggle.checked, filter: currentFilter }) as Status;
+  updateUI(status);
+});
+
+filterCards.forEach((card) => {
+  card.addEventListener('click', async () => {
+    if (!toggle.checked) return;
+    const f = card.dataset.filter as FilterType;
+    const status = await sendMessage({ type: 'UPDATE_SETTINGS', enabled: true, filter: f }) as Status;
+    updateUI(status);
+  });
+});
+
+videoHeader.addEventListener('click', () => {
+  videoListOpen = !videoListOpen;
+  videoToggle.classList.toggle('open', videoListOpen);
+  videoItems.classList.toggle('open', videoListOpen);
+});
+
+// ---- Init ----
+loadState();

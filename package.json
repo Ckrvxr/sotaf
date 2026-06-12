@@ -8,6 +8,7 @@
   },
   "devDependencies": {
     "@types/chrome": "^0.1.43",
+    "@webgpu/types": "^0.1.70",
     "copy-webpack-plugin": "^12.0.2",
     "playwright": "^1.60.0",
     "ts-loader": "^9.5.1",

@@ -1,15 +1,13 @@
-/**
- * Content script for Sotaf Video Filter.
- * Detects video elements on the page and manages the WebGL overlay rendering.
- */
+import { VideoRenderer } from './core/renderer';
+import { FilterRegistry } from './core/types';
+import './filters/pass';
+import './filters/ravu';
+import './filters/artcnn';
 
-import { VideoRenderer } from './renderer';
-import type { FilterType } from './shaders';
+type FilterType = string;
 
-/** Store active renderers per video element */
 const renderers = new Map<HTMLVideoElement, VideoRenderer>();
 
-/** Current global settings */
 interface Settings {
   enabled: boolean;
   filter: FilterType;
@@ -20,9 +18,6 @@ let currentSettings: Settings = {
   filter: 'none',
 };
 
-/**
- * Load settings from chrome.storage
- */
 async function loadSettings(): Promise<void> {
   return new Promise((resolve) => {
     chrome.storage.sync.get(
@@ -36,15 +31,10 @@ async function loadSettings(): Promise<void> {
   });
 }
 
-/**
- * Apply renderer to a single video element
- */
 function applyToVideo(video: HTMLVideoElement): void {
-  // Skip if already handled or not suitable
   if (renderers.has(video)) return;
   if (video.dataset.sotafHandled === 'true') return;
 
-  // Skip very small elements (likely avatars / icons)
   const rect = video.getBoundingClientRect();
   if (rect.width < 160 || rect.height < 90) return;
 
@@ -59,19 +49,12 @@ function applyToVideo(video: HTMLVideoElement): void {
   video.dataset.sotafHandled = 'true';
 }
 
-/**
- * Scan page for video elements
- */
 function scanForVideos(): void {
-  const videos = document.querySelectorAll<HTMLVideoElement>('video');
-  for (const video of videos) {
+  for (const video of document.querySelectorAll<HTMLVideoElement>('video')) {
     applyToVideo(video);
   }
 }
 
-/**
- * Observe dynamically added video elements
- */
 function setupObserver(): void {
   const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
@@ -79,57 +62,45 @@ function setupObserver(): void {
         if (node instanceof HTMLVideoElement) {
           applyToVideo(node);
         } else if (node instanceof Element) {
-          const videos = node.querySelectorAll<HTMLVideoElement>('video');
-          for (const video of videos) {
+          for (const video of node.querySelectorAll<HTMLVideoElement>('video')) {
             applyToVideo(video);
           }
         }
       }
     }
   });
-
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true,
-  });
+  observer.observe(document.body, { childList: true, subtree: true });
 }
 
-/**
- * Apply current settings to all known renderers
- */
-function syncSettingsToAll(): void {
+async function syncSettingsToAll(): Promise<void> {
   for (const [video, renderer] of renderers) {
     if (currentSettings.enabled) {
-      renderer.attach(video);
-      renderer.setFilter(currentSettings.filter);
+      await renderer.attach(video);
+      await renderer.setFilter(currentSettings.filter);
     } else {
       renderer.detach();
     }
   }
 }
 
-/**
- * Apply settings update
- */
-function applySettings(msg: { enabled?: boolean; filter?: string }): void {
-  if (msg.enabled !== undefined) {
-    currentSettings.enabled = msg.enabled;
-  }
-  if (msg.filter !== undefined) {
-    currentSettings.filter = msg.filter as FilterType;
-  }
-  syncSettingsToAll();
+async function applySettings(msg: { enabled?: boolean; filter?: string }): Promise<void> {
+  if (msg.enabled !== undefined) currentSettings.enabled = msg.enabled;
+  if (msg.filter !== undefined) currentSettings.filter = msg.filter as FilterType;
+  await syncSettingsToAll();
 }
 
-/**
- * Listen for settings changes from popup (chrome.runtime)
- */
 function setupMessageListener(): void {
   chrome.runtime.onMessage.addListener(
     (message: { type: string; enabled?: boolean; filter?: string }, _sender, sendResponse) => {
       if (message.type === 'UPDATE_SETTINGS') {
-        applySettings(message);
-        sendResponse({ success: true });
+        applySettings(message).then(() => {
+          sendResponse({
+            enabled: currentSettings.enabled,
+            filter: currentSettings.filter,
+            videoCount: renderers.size,
+          });
+        });
+        return true;
       } else if (message.type === 'GET_STATUS') {
         sendResponse({
           enabled: currentSettings.enabled,
@@ -142,9 +113,6 @@ function setupMessageListener(): void {
   );
 }
 
-/**
- * Listen for test commands via window.postMessage (for Playwright testing)
- */
 function setupTestBridge(): void {
   window.addEventListener('message', (event) => {
     if (event.source !== window) return;
@@ -155,25 +123,16 @@ function setupTestBridge(): void {
   });
 }
 
-/**
- * Main initialization
- */
 async function main(): Promise<void> {
   await loadSettings();
-
-  // Initial scan
   scanForVideos();
-
-  // Watch for new videos
   if (document.body) {
     setupObserver();
   } else {
     document.addEventListener('DOMContentLoaded', () => setupObserver());
   }
-
   setupMessageListener();
   setupTestBridge();
 }
 
-// Start
 main().catch(console.error);

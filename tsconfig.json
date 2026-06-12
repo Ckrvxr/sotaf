@@ -11,7 +11,8 @@
     "rootDir": "./src",
     "sourceMap": true,
     "declaration": false,
-    "lib": ["ES2020", "DOM", "DOM.Iterable"]
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "types": ["@webgpu/types", "@types/chrome"]
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]

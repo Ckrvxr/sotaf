@@ -38,15 +38,12 @@ export class VideoRenderer {
 
     // Create overlay canvas
     this.canvas = document.createElement('canvas');
+    const videoZ = window.getComputedStyle(video).zIndex;
+    const canvasZ = videoZ && videoZ !== 'auto' ? videoZ : '1';
     this.canvas.style.cssText = `
       position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
       pointer-events: none;
-      z-index: 99999;
+      z-index: ${canvasZ};
     `;
 
     // Insert canvas after the video element
@@ -121,12 +118,17 @@ export class VideoRenderer {
   }
 
   private handleResize(): void {
-    if (this.canvas && this.video) {
+    if (this.canvas && this.video && this.video.parentElement) {
       const rect = this.video.getBoundingClientRect();
-      this.canvas.width = rect.width;
-      this.canvas.height = rect.height;
-      this.canvas.style.width = rect.width + 'px';
-      this.canvas.style.height = rect.height + 'px';
+      const parentRect = this.video.parentElement.getBoundingClientRect();
+      const w = Math.round(rect.width);
+      const h = Math.round(rect.height);
+      this.canvas.width = w;
+      this.canvas.height = h;
+      this.canvas.style.left = Math.round(rect.left - parentRect.left) + 'px';
+      this.canvas.style.top = Math.round(rect.top - parentRect.top) + 'px';
+      this.canvas.style.width = w + 'px';
+      this.canvas.style.height = h + 'px';
     }
   }
 
@@ -286,8 +288,9 @@ export class VideoRenderer {
     // Check that video is ready
     if (video.readyState < 2 || video.videoWidth === 0) return;
 
-    // Sync canvas size to video display size
+    // Sync canvas size and position to video display rect
     const rect = video.getBoundingClientRect();
+    const parentRect = video.parentElement!.getBoundingClientRect();
     const cw = Math.round(rect.width);
     const ch = Math.round(rect.height);
     if (canvas.width !== cw || canvas.height !== ch) {
@@ -296,6 +299,9 @@ export class VideoRenderer {
       canvas.style.width = cw + 'px';
       canvas.style.height = ch + 'px';
     }
+    // Always sync position (handles scroll / layout shifts)
+    canvas.style.left = Math.round(rect.left - parentRect.left) + 'px';
+    canvas.style.top = Math.round(rect.top - parentRect.top) + 'px';
 
     gl.viewport(0, 0, canvas.width, canvas.height);
 
