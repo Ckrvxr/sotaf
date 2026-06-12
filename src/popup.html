@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    /* Reset & Base */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 320px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f0f1a;
+      color: #e0e0e0;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* ===== Header ===== */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid #1e1e32;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #7c6cf0, #5a4ad8);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .header h1 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .header h1 span { color: #7c6cf0; }
+    .version {
+      font-size: 10px;
+      color: #555;
+      background: #181830;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* ===== Content ===== */
+    .content {
+      padding: 12px 16px 16px;
+    }
+
+    /* ===== Master Toggle ===== */
+    .master-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #181830;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      transition: background 0.2s;
+    }
+    .master-toggle.active { background: #1c1a3a; }
+    .toggle-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .toggle-label {
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .toggle-label .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #555;
+      transition: background 0.3s;
+    }
+    .toggle-label .dot.on { background: #4ade80; box-shadow: 0 0 6px #4ade8066; }
+    .toggle-label .dot.off { background: #555; }
+    .toggle-sub {
+      font-size: 11px;
+      color: #777;
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #333;
+      border-radius: 22px;
+      transition: 0.25s;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      bottom: 3px;
+      background: #888;
+      border-radius: 50%;
+      transition: 0.25s;
+    }
+    .switch input:checked + .slider { background: #7c6cf0; }
+    .switch input:checked + .slider::before {
+      background: #fff;
+      transform: translateX(18px);
+    }
+
+    /* ===== Stat Row ===== */
+    .stat-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      flex: 1;
+      background: #181830;
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: #7c6cf0;
+    }
+    .stat-label {
+      font-size: 10px;
+      color: #666;
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .stat-card.filter-active .stat-value { color: #4ade80; }
+
+    /* ===== Section Label ===== */
+    .section-label {
+      font-size: 11px;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+
+    /* ===== Filter Cards ===== */
+    .filter-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .filter-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: #181830;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-card:hover { border-color: #2a2a4a; background: #1c1c34; }
+    .filter-card.active {
+      border-color: #7c6cf0;
+      background: #1e1c3a;
+    }
+    .filter-card.disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .filter-card.disabled:hover {
+      border-color: transparent;
+      background: #181830;
+    }
+
+    .filter-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .filter-icon.none { background: #2a2a3a; color: #888; }
+    .filter-icon.ravu { background: #7c6cf033; color: #7c6cf0; }
+    .filter-icon.artcnn { background: #4ade8033; color: #4ade80; }
+
+    .filter-info { flex: 1; min-width: 0; }
+    .filter-name {
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .filter-desc {
+      font-size: 10px;
+      color: #666;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .filter-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: 0.15s;
+    }
+    .filter-card.active .filter-check {
+      border-color: #7c6cf0;
+      background: #7c6cf0;
+    }
+    .filter-card.active .filter-check::after {
+      content: '✓';
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* ===== Status Footer ===== */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px 12px;
+      border-top: 1px solid #1e1e32;
+      font-size: 11px;
+      color: #555;
+    }
+    .footer-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .footer-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+    }
+    .footer-dot.inactive { background: #555; }
+    .footer-dot.error { background: #f43f5e; }
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .footer-btn {
+      background: none;
+      border: none;
+      color: #555;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: 0.1s;
+    }
+    .footer-btn:hover { color: #7c6cf0; background: #181830; }
+
+    /* ===== Video List (expandable) ===== */
+    .video-section { margin-bottom: 14px; }
+    .video-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+    .video-header:hover .video-toggle { color: #7c6cf0; }
+    .video-toggle {
+      font-size: 10px;
+      color: #555;
+      transition: transform 0.2s;
+    }
+    .video-toggle.open { transform: rotate(90deg); }
+    .video-items { display: none; flex-direction: column; gap: 4px; margin-top: 6px; }
+    .video-items.open { display: flex; }
+    .video-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: #13132a;
+      border-radius: 6px;
+      font-size: 11px;
+      color: #888;
+    }
+    .video-item .vid-icon { color: #555; font-size: 12px; }
+    .video-item .vid-res { color: #aaa; }
+    .video-item .vid-status {
+      margin-left: auto;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    .video-item .vid-status.active {
+      background: #4ade8033;
+      color: #4ade80;
+    }
+    .video-item .vid-status.idle {
+      background: #55555533;
+      color: #888;
+    }
+
+    /* ===== Loading Spinner ===== */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #555;
+      font-size: 12px;
+      gap: 8px;
+    }
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #333;
+      border-top-color: #7c6cf0;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">SF</div>
+      <h1><span>Sotaf</span> Filter</h1>
+    </div>
+    <span class="version">v1.0</span>
+  </div>
+
+  <!-- Content -->
+  <div class="content" id="content">
+    <!-- Loading state -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      Connecting...
+    </div>
+
+    <!-- Main UI (hidden until loaded) -->
+    <div id="mainUI" style="display:none">
+
+      <!-- Master Toggle -->
+      <div class="master-toggle" id="masterToggle">
+        <div class="toggle-info">
+          <div class="toggle-label">
+            <span class="dot" id="statusDot"></span>
+            <span id="toggleLabel">Filter Disabled</span>
+          </div>
+          <span class="toggle-sub" id="toggleSub">Click to enable video enhancement</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <!-- Stats -->
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-value" id="videoCount">0</div>
+          <div class="stat-label">Videos</div>
+        </div>
+        <div class="stat-card" id="filterStatCard">
+          <div class="stat-value" id="activeFilter">—</div>
+          <div class="stat-label">Active Filter</div>
+        </div>
+      </div>
+
+      <!-- Filter Selection -->
+      <div class="section-label">Filter Mode</div>
+      <div class="filter-list" id="filterList">
+        <div class="filter-card active" data-filter="none">
+          <div class="filter-icon none">⛔</div>
+          <div class="filter-info">
+            <div class="filter-name">None</div>
+            <div class="filter-desc">Pass-through, no processing</div>
+          </div>
+          <div class="filter-check"></div>
+        </div>
+        <div class="filter-card" data-filter="ravu">
+          <div class="filter-icon ravu">◇</div>
+          <div class="filter-info">
+            <div class="filter-name">RAVU</div>
+            <div class="filter-desc">Edge-directed interpolation — sharper edges, less aliasing</div>
+          </div>
+          <div class="filter-check"></div>
+        </div>
+        <div class="filter-card" data-filter="artcnn">
+          <div class="filter-icon artcnn">◆</div>
+          <div class="filter-info">
+            <div class="filter-name">artCNN</div>
+            <div class="filter-desc">CNN-style adaptive denoising — smooths artifacts, enhances detail</div>
+          </div>
+          <div class="filter-check"></div>
+        </div>
+      </div>
+
+      <!-- Video Detail (collapsible) -->
+      <div class="video-section" id="videoSection" style="display:none">
+        <div class="section-label">Detected Videos</div>
+        <div class="video-header" id="videoHeader">
+          <span style="font-size:11px;color:#555">Video List</span>
+          <span class="video-toggle" id="videoToggle">▶</span>
+        </div>
+        <div class="video-items" id="videoItems"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer" id="footer" style="display:none">
+    <div class="footer-status">
+      <span class="footer-dot" id="footerDot"></span>
+      <span id="footerText">Checking...</span>
+    </div>
+    <div class="footer-actions">
+      <button class="footer-btn" id="refreshBtn">↻ Refresh</button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
